@@ -32,6 +32,38 @@
     /* Welcome page: work titles are italic, links have no underline */
     main article a { text-decoration: none; }
     main article a em { font-style: italic; }
+
+    /* Text sections: highlighted on hover, and on tap for touch devices */
+    .hover-blocks .block {
+      display: block;
+      margin: 0 -10px 5px;
+      padding: 6px 10px;
+      border-radius: 2px;
+      transition: background-color 0.25s ease;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .hover-blocks .block:hover { background-color: rgba(255, 255, 255, 0.8); }
+    }
+    .hover-blocks .block.active { background-color: rgba(255, 255, 255, 0.8); }
+
+    /* Floating hint, only shown on touch devices until the first tap on the text */
+    .tap-hint {
+      display: none;
+      position: fixed;
+      left: 50%;
+      bottom: 28px;
+      transform: translateX(-50%);
+      z-index: 1000;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.85);
+      font-size: 13px;
+      line-height: 1;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+    .tap-hint.show { display: block; opacity: 1; }
   </style>
 </head>
 <body class='container'>
@@ -49,7 +81,7 @@
     </nav>
   </header>
   <main>
-    <article>
+    <article class="hover-blocks">
       <h2>Welcome!</h2>
       <p><span class="block">
         I am a Danish composer and multi-instrumentalist working with open scores,
@@ -72,6 +104,7 @@
    </p>
     </article>
   </main>
+<div class="tap-hint" id="tap-hint">tap text to read</div>
 <div id="footer"></div>
 
 <script>
@@ -89,8 +122,14 @@ fetch('/footer.html')
     const blocks = document.querySelectorAll('.hover-blocks .block');
     const touchDevice = window.matchMedia('(hover: none), (pointer: coarse)').matches;
     if (!touchDevice) return;
+    const hint = document.getElementById('tap-hint');
+    if (hint) hint.classList.add('show');
     blocks.forEach(block => {
       block.addEventListener('click', () => {
+        if (hint) {
+          hint.style.opacity = 0;
+          setTimeout(() => hint.remove(), 400);
+        }
         const wasActive = block.classList.contains('active');
         blocks.forEach(item => item.classList.remove('active'));
         if (!wasActive) block.classList.add('active');
