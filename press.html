@@ -43,8 +43,6 @@
     #viewer { display: none; }
     #viewer.open { display: block; }
     #viewer .viewer-nav { display: block; margin: 0 0 1rem; }
-    #viewer .viewer-nav.bottom { margin: 1rem 0 0; }
-    #viewer .viewer-caption { display: block; margin: 0 0 1rem; }
     #viewer img { display: block; max-width: 100%; height: auto; }
   </style>
 </head>
@@ -240,9 +238,7 @@
     </article>
     <section id="viewer" aria-live="polite">
       <a href="#" class="viewer-nav" data-close>← Back to press</a>
-      <span class="viewer-caption" id="viewer-caption"></span>
       <img id="viewer-img" alt="">
-      <a href="#" class="viewer-nav bottom" data-close>← Back to press</a>
     </section>
   </main>
 <div id="footer"></div>
@@ -278,7 +274,6 @@ fetch('/footer.html')
     const article = document.querySelector('main article');
     const viewer = document.getElementById('viewer');
     const img = document.getElementById('viewer-img');
-    const caption = document.getElementById('viewer-caption');
     let savedScroll = 0;
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 
@@ -291,7 +286,6 @@ fetch('/footer.html')
       img.onerror = () => { closeViewer(); window.open(url.href, '_blank', 'noopener,noreferrer'); };
       img.src = url.href;
       img.alt = label;
-      caption.textContent = label;
       article.style.display = 'none';
       viewer.classList.add('open');
       window.scrollTo(0, 0);
