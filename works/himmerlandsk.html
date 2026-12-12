@@ -8,6 +8,27 @@
   <meta name="author" content="Anders Lauge Meldgaard">
   <link rel="stylesheet" href="../assets/reset.css">
   <link rel="stylesheet" href="../assets/styles.css">
+  <style>
+    /* Big preview of the top image: floats above the page, no dark backdrop,
+       so the page background stays visible around it. */
+    .hover-big {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      max-width: 92vw;
+      max-height: 92vh;
+      width: auto;
+      height: auto;
+      z-index: 500;
+      box-shadow: 0 4px 30px rgba(0, 0, 0, 0.25);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.25s ease, visibility 0.25s ease;
+    }
+    .hover-big.show { opacity: 1; visibility: visible; }
+  </style>
 </head>
 <body class='container has-bg bg-672'>
   <header>
@@ -96,6 +117,33 @@ fetch('/footer.html')
         }
       });
     });
+  })();
+</script>
+<script>
+  // Top image: big preview on hover (mouse) or on tap (touch devices).
+  (() => {
+    const thumb = document.querySelector('article img.thumbnail');
+    if (!thumb) return;
+    const big = document.createElement('img');
+    big.className = 'hover-big';
+    big.src = thumb.src;
+    big.alt = '';
+    document.body.appendChild(big);
+
+    const touchDevice = window.matchMedia('(hover: none), (pointer: coarse)').matches;
+    if (!touchDevice) {
+      thumb.addEventListener('mouseenter', () => big.classList.add('show'));
+      thumb.addEventListener('mouseleave', () => big.classList.remove('show'));
+    } else {
+      // Tap the image to show it large (instead of opening the file); tap anywhere to close.
+      thumb.addEventListener('click', e => {
+        e.preventDefault();
+        big.classList.toggle('show');
+      });
+      document.addEventListener('click', e => {
+        if (e.target !== thumb) big.classList.remove('show');
+      });
+    }
   })();
 </script>
 </body>
