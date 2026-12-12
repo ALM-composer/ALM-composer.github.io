@@ -38,6 +38,14 @@
     .press-group .source { display: block; }
     .press-group .translation { display: block; font-size: 0.9em; }
     .press-group .year { display: block; font-weight: bold; margin-bottom: 0.5em; }
+
+    /* In-page viewer for review images (replaces the list, keeps the page background) */
+    #viewer { display: none; }
+    #viewer.open { display: block; }
+    #viewer .viewer-nav { display: block; margin: 0 0 1rem; }
+    #viewer .viewer-nav.bottom { margin: 1rem 0 0; }
+    #viewer .viewer-caption { display: block; margin: 0 0 1rem; }
+    #viewer img { display: block; max-width: 100%; height: auto; }
   </style>
 </head>
 <body class='container has-bg bg-672'>
@@ -86,11 +94,6 @@
             <span class="translation">an effervescent, loving and bewildering work (translated)</span>
             <span class="source"><a href="https://www.information.dk/kultur/anmeldelse/2010/09/lysterapi-sansebobler-sandslotte">Dagbladet Information</a>, on <em>The Art of Playing the Fantasia</em> (2023)</span>
           </span>
-
-          <span class="entry">
-  <span class="quote">“Meldgaard’s overall design has an elegance untroubled by expressive imperatives”</span>
-  <span class="source"><a href="https://ALM-composer.github.io/reviews/theWirereview3.png">The Wire</a>, on <em>12 Instrumenter til Henning</em> (2020)</span>
-</span>
 
           <span class="entry">
             <span class="quote">“kompleks og gennemarbejdet musik i uhøjtidelig indpakning”</span>
@@ -230,6 +233,12 @@
       <h2 class="hover-blocks press-group">
       </h2>
     </article>
+    <section id="viewer" aria-live="polite">
+      <a href="#" class="viewer-nav" data-close>← Back to press</a>
+      <span class="viewer-caption" id="viewer-caption"></span>
+      <img id="viewer-img" alt="">
+      <a href="#" class="viewer-nav bottom" data-close>← Back to press</a>
+    </section>
   </main>
 <div id="footer"></div>
 
@@ -255,6 +264,69 @@ fetch('/footer.html')
         if (!wasActive) block.classList.add('active');
       });
     });
+  })();
+</script>
+<script>
+  // Links: outside links open in a new tab; review images hosted on ALM-composer.github.io
+  // open inside this page (same background) with a "Back to press" link.
+  (() => {
+    const article = document.querySelector('main article');
+    const viewer = document.getElementById('viewer');
+    const img = document.getElementById('viewer-img');
+    const caption = document.getElementById('viewer-caption');
+    let savedScroll = 0;
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+
+    const isReviewImage = url =>
+      url.hostname.toLowerCase() === 'alm-composer.github.io' &&
+      /\/reviews\/[^?#]+\.(jpe?g|png|gif|webp)$/i.test(url.pathname);
+
+    const openViewer = (url, label) => {
+      savedScroll = window.scrollY;
+      img.onerror = () => { closeViewer(); window.open(url.href, '_blank', 'noopener,noreferrer'); };
+      img.src = url.href;
+      img.alt = label;
+      caption.textContent = label;
+      article.style.display = 'none';
+      viewer.classList.add('open');
+      window.scrollTo(0, 0);
+      history.pushState({ viewer: true }, '', '#view');
+    };
+
+    function closeViewer() {
+      if (!viewer.classList.contains('open')) return;
+      viewer.classList.remove('open');
+      article.style.display = '';
+      img.removeAttribute('src');
+      requestAnimationFrame(() => window.scrollTo(0, savedScroll));
+    }
+
+    document.querySelectorAll('article a[href]').forEach(a => {
+      let url;
+      try { url = new URL(a.getAttribute('href'), location.href); } catch (e) { return; }
+      if (!/^https?:$/.test(url.protocol)) return;               // mailto: etc. stay as they are
+      if (isReviewImage(url)) {
+        a.addEventListener('click', e => {
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;   // let "open in new tab" work
+          e.preventDefault();
+          const entry = a.closest('.entry');
+          const label = entry ? entry.textContent.replace(/\s+/g, ' ').trim() : a.textContent.trim();
+          openViewer(url, label);
+        });
+      } else if (url.origin !== location.origin) {
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+      }
+    });
+
+    viewer.querySelectorAll('[data-close]').forEach(a => {
+      a.addEventListener('click', e => {
+        e.preventDefault();
+        if (history.state && history.state.viewer) history.back(); else closeViewer();
+      });
+    });
+    window.addEventListener('popstate', closeViewer);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (history.state && history.state.viewer) history.back(); else closeViewer(); } });
   })();
 </script>
 </body>
